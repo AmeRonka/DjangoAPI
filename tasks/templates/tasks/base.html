@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <title>{% block title %}Moje zadania{% endblock %}</title>
+    <style>
+        body { font-family: sans-serif; max-width: 700px; margin: 40px auto; padding: 0 20px; }
+        .topbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; padding-bottom: 12px; border-bottom: 1px solid #eee; font-size: 14px; }
+        .topbar .right { display: flex; gap: 12px; align-items: center; }
+        .topbar form { display: inline; margin: 0; }
+        .topbar a { color: #336; text-decoration: none; }
+        .topbar a:hover { text-decoration: underline; }
+        .topbar .linklike { background: none; border: none; padding: 0; color: #336; cursor: pointer; font: inherit; }
+        .topbar .linklike:hover { text-decoration: underline; }
+        .role { font-size: 11px; padding: 2px 6px; border-radius: 3px; background: #eef; color: #336; margin-left: 6px; }
+        .role.admin { background: #fee; color: #b00; }
+        {% block extra_style %}{% endblock %}
+    </style>
+</head>
+<body>
+    <div class="topbar">
+        <div>
+            {% if user.is_authenticated %}
+                <strong>{{ user.username }}</strong>{% if user.is_superuser %}<span class="role admin">admin</span>{% elif user.is_staff %}<span class="role">staff</span>{% endif %}
+            {% else %}
+                <em>niezalogowany</em>
+            {% endif %}
+        </div>
+        <div class="right">
+            {% if user.is_authenticated %}
+                <form method="post" action="{% url 'logout' %}">
+                    {% csrf_token %}
+                    <button type="submit" class="linklike">Wyloguj</button>
+                </form>
+            {% else %}
+                <a href="{% url 'login' %}">Zaloguj</a>
+                <a href="{% url 'signup' %}">Zarejestruj</a>
+            {% endif %}
+        </div>
+    </div>
+    {% block content %}{% endblock %}
+</body>
+</html>

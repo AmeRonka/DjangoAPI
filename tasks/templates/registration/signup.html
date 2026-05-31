@@ -1,0 +1,28 @@
+{% extends "tasks/base.html" %}
+
+{% block title %}Rejestracja{% endblock %}
+
+{% block extra_style %}
+    .auth-form { border: 1px solid #ddd; border-radius: 8px; padding: 24px; max-width: 400px; margin: 20px auto; background: #fafafa; }
+    .auth-form p { margin: 10px 0; }
+    .auth-form label { display: block; font-size: 13px; color: #555; margin-bottom: 2px; }
+    .auth-form input { width: 100%; padding: 6px; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box; }
+    .auth-form button { padding: 8px 16px; background: #336; color: white; border: none; border-radius: 4px; cursor: pointer; }
+    .auth-form .errorlist { color: #b00; font-size: 13px; padding-left: 18px; }
+    .auth-form .helptext { display: block; font-size: 12px; color: #888; }
+    .auth-form .switch { margin-top: 16px; font-size: 13px; text-align: center; }
+{% endblock %}
+
+{% block content %}
+    <div class="auth-form">
+        <h1>Rejestracja</h1>
+        <form method="post">
+            {% csrf_token %}
+            {{ form.as_p }}
+            <button type="submit">Załóż konto</button>
+        </form>
+        <div class="switch">
+            Masz już konto? <a href="{% url 'login' %}">Zaloguj się</a>
+        </div>
+    </div>
+{% endblock %}

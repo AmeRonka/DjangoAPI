@@ -1,17 +1,45 @@
-<!DOCTYPE html>
-<html lang="pl">
-<head>
-    <meta charset="UTF-8">
-    <title>Moje zadania</title>
-    <style>
-        body { font-family: sans-serif; max-width: 700px; margin: 40px auto; padding: 0 20px; }
-        .task { border: 1px solid #ddd; border-radius: 8px; padding: 12px 16px; margin: 10px 0; }
-        .done { text-decoration: line-through; color: #999; }
-        .priority { font-size: 12px; padding: 2px 8px; border-radius: 4px; background: #eef; }
-    </style>
-</head>
-<body>
-    <h1>Moje zadania</h1>
+{% extends "tasks/base.html" %}
+
+{% block title %}Moje zadania{% endblock %}
+
+{% block extra_style %}
+    .task { position: relative; border: 1px solid #ddd; border-radius: 8px; padding: 12px 50px 12px 16px; margin: 10px 0; }
+    .toggle-form { position: absolute; top: 14px; right: 14px; margin: 0; }
+    .toggle-btn { width: 24px; height: 24px; padding: 0; border: 2px solid #999; border-radius: 4px; background: white; cursor: pointer; font-size: 16px; line-height: 1; color: white; }
+    .toggle-btn:hover { border-color: #336; }
+    .toggle-btn.checked { background: #4a9; border-color: #4a9; }
+    .done { text-decoration: line-through; color: #999; }
+    .priority { font-size: 12px; padding: 2px 8px; border-radius: 4px; background: #eef; }
+    .owner-badge { font-size: 12px; padding: 2px 8px; border-radius: 4px; background: #efe; color: #363; }
+    details.add-task-wrap { margin: 20px 0; }
+    details.add-task-wrap > summary { display: inline-block; padding: 8px 16px; background: #336; color: white; border-radius: 4px; cursor: pointer; list-style: none; user-select: none; font-size: 14px; }
+    details.add-task-wrap > summary::-webkit-details-marker { display: none; }
+    details.add-task-wrap > summary::before { content: "+ "; }
+    details.add-task-wrap[open] > summary::before { content: "− "; }
+    details.add-task-wrap[open] > summary { margin-bottom: 10px; }
+    form.add-task { border: 1px solid #ddd; border-radius: 8px; padding: 16px; background: #fafafa; }
+    form.add-task p { margin: 8px 0; }
+    form.add-task label { display: block; font-size: 13px; color: #555; margin-bottom: 2px; }
+    form.add-task input[type=text], form.add-task input[type=date], form.add-task textarea, form.add-task select { width: 100%; padding: 6px; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box; }
+    form.add-task button { padding: 8px 16px; background: #336; color: white; border: none; border-radius: 4px; cursor: pointer; }
+    .actions { margin-top: 8px; display: flex; gap: 8px; }
+    .actions form { display: inline; margin: 0; }
+    .actions button, .actions a.edit { font-size: 12px; padding: 4px 10px; border: 1px solid #ccc; border-radius: 4px; background: white; cursor: pointer; text-decoration: none; color: inherit; display: inline-block; }
+    .actions a.edit:hover { background: #eef; }
+    .actions button.delete { color: #b00; border-color: #d99; }
+{% endblock %}
+
+{% block content %}
+    <h1>{% if user.is_staff %}Wszystkie zadania{% else %}Moje zadania{% endif %}</h1>
+
+    <details class="add-task-wrap"{% if form.errors %} open{% endif %}>
+        <summary>Dodaj zadanie</summary>
+        <form method="post" class="add-task">
+            {% csrf_token %}
+            {{ form.as_p }}
+            <button type="submit">Zapisz</button>
+        </form>
+    </details>
 
     {% for task in tasks %}
         <div class="task">
@@ -24,9 +52,26 @@
             {% if task.due_date %}
                 <span>Termin: {{ task.due_date }}</span>
             {% endif %}
+            {% if user.is_staff %}
+                <span class="owner-badge">
+                    {% if task.owner %}by {{ task.owner.username }}{% else %}(bez właściciela){% endif %}
+                </span>
+            {% endif %}
+            {% if user.is_superuser or task.owner_id == user.id %}
+                <form method="post" action="{% url 'toggle_task' task.pk %}" class="toggle-form">
+                    {% csrf_token %}
+                    <button type="submit" class="toggle-btn {% if task.done %}checked{% endif %}" aria-label="{% if task.done %}Cofnij zrobione{% else %}Oznacz jako zrobione{% endif %}">{% if task.done %}✓{% endif %}</button>
+                </form>
+                <div class="actions">
+                    <a href="{% url 'edit_task' task.pk %}" class="edit">Edytuj</a>
+                    <form method="post" action="{% url 'delete_task' task.pk %}" onsubmit="return confirm('Usunąć to zadanie?');">
+                        {% csrf_token %}
+                        <button type="submit" class="delete">Usuń</button>
+                    </form>
+                </div>
+            {% endif %}
         </div>
     {% empty %}
-        <p>Brak zadań. Dodaj je w panelu admina.</p>
+        <p>{% if user.is_staff %}Brak zadań w systemie.{% else %}Brak Twoich zadań. Dodaj pierwsze powyżej.{% endif %}</p>
     {% endfor %}
-</body>
-</html>
+{% endblock %}

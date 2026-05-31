@@ -1,0 +1,68 @@
+{% extends "tasks/base.html" %}
+
+{% block title %}{% if viewed_user %}Zadania: {{ viewed_user.username }}{% else %}Zadania bez właściciela{% endif %}{% endblock %}
+
+{% block extra_style %}
+    .breadcrumb { font-size: 13px; margin-bottom: 8px; }
+    .breadcrumb a { color: #336; text-decoration: none; }
+    .breadcrumb a:hover { text-decoration: underline; }
+    .task { position: relative; border: 1px solid #ddd; border-radius: 8px; padding: 12px 50px 12px 16px; margin: 10px 0; }
+    .done { text-decoration: line-through; color: #999; }
+    .priority { font-size: 12px; padding: 2px 8px; border-radius: 4px; background: #eef; }
+    .toggle-form { position: absolute; top: 14px; right: 14px; margin: 0; }
+    .toggle-btn { width: 24px; height: 24px; padding: 0; border: 2px solid #999; border-radius: 4px; background: white; cursor: pointer; font-size: 16px; line-height: 1; color: white; }
+    .toggle-btn:hover { border-color: #336; }
+    .toggle-btn.checked { background: #4a9; border-color: #4a9; }
+    .actions { margin-top: 8px; display: flex; gap: 8px; }
+    .actions form { display: inline; margin: 0; }
+    .actions button, .actions a.edit { font-size: 12px; padding: 4px 10px; border: 1px solid #ccc; border-radius: 4px; background: white; cursor: pointer; text-decoration: none; color: inherit; display: inline-block; }
+    .actions a.edit:hover { background: #eef; }
+    .actions button.delete { color: #b00; border-color: #d99; }
+    .readonly-note { font-size: 12px; color: #888; margin-top: 8px; font-style: italic; }
+{% endblock %}
+
+{% block content %}
+    <div class="breadcrumb">
+        <a href="{% url 'task_list' %}">← Użytkownicy</a>
+    </div>
+    <h1>
+        {% if viewed_user %}
+            Zadania: {{ viewed_user.username }}
+        {% else %}
+            Zadania bez właściciela
+        {% endif %}
+    </h1>
+
+    {% for task in tasks %}
+        <div class="task">
+            <h3 class="{% if task.done %}done{% endif %}">{{ task.title }}</h3>
+            <p>{{ task.description }}</p>
+            <span class="priority">{{ task.get_priority_display }}</span>
+            {% if task.category %}
+                <span class="priority">{{ task.category.name }}</span>
+            {% endif %}
+            {% if task.due_date %}
+                <span>Termin: {{ task.due_date }}</span>
+            {% endif %}
+            {% if user.is_superuser or task.owner_id == user.id %}
+                <form method="post" action="{% url 'toggle_task' task.pk %}" class="toggle-form">
+                    {% csrf_token %}
+                    <input type="hidden" name="next" value="{{ request.path }}">
+                    <button type="submit" class="toggle-btn {% if task.done %}checked{% endif %}" aria-label="{% if task.done %}Cofnij zrobione{% else %}Oznacz jako zrobione{% endif %}">{% if task.done %}✓{% endif %}</button>
+                </form>
+                <div class="actions">
+                    <a href="{% url 'edit_task' task.pk %}?next={{ request.path|urlencode }}" class="edit">Edytuj</a>
+                    <form method="post" action="{% url 'delete_task' task.pk %}" onsubmit="return confirm('Usunąć to zadanie?');">
+                        {% csrf_token %}
+                        <input type="hidden" name="next" value="{{ request.path }}">
+                        <button type="submit" class="delete">Usuń</button>
+                    </form>
+                </div>
+            {% else %}
+                <div class="readonly-note">Tylko do odczytu — nie jesteś właścicielem.</div>
+            {% endif %}
+        </div>
+    {% empty %}
+        <p>{% if viewed_user %}{{ viewed_user.username }} nie ma żadnych zadań.{% else %}Brak zadań bez właściciela.{% endif %}</p>
+    {% endfor %}
+{% endblock %}
